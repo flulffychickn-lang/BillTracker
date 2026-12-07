@@ -242,6 +242,7 @@
     document.getElementById('reportMonth').addEventListener('change', renderAll);
     document.getElementById('reportMonthDisplay').addEventListener('click', () => openMonthPicker('reportMonth'));
     document.getElementById('addBillBtn').addEventListener('click', () => openBillModal());
+    document.getElementById('addMultipleBillsBtn').addEventListener('click', openMultipleBillsModal);
     document.getElementById('addBankBtn').addEventListener('click', () => openBankModal());
     document.getElementById('addTransactionBtn').addEventListener('click', () => openBankTransactionModal());
     document.getElementById('addTransferBtn').addEventListener('click', () => openTransferModal());
@@ -252,6 +253,7 @@
     document.getElementById('billCategoryFilter').addEventListener('change', renderBills);
     document.getElementById('exportBtn').addEventListener('click', exportBackup);
     document.getElementById('exportCsvBtn').addEventListener('click', exportExcelReport);
+    document.getElementById('printExcelBtn').addEventListener('click', exportPrintExcel);
     document.getElementById('importInput').addEventListener('change', importBackup);
     document.getElementById('clearDataBtn').addEventListener('click', clearAllData);
     document.getElementById('themeToggle').addEventListener('click', () => { const next = document.body.classList.contains('dark-theme') ? 'light' : 'dark'; localStorage.setItem('billTrackerTheme', next); applyTheme(next); });
@@ -620,11 +622,24 @@
       const matured = d.maturityDate <= localToday();
       const status = d.status==='returned' ? 'Transferred back' : (matured ? 'Matured • Active' : 'Active');
       const interestValue = d.status==='returned' ? Number(d.returnedInterest||0) : timeDepositInterest(d);
-      return `<tr><td>${esc(bank)}</td><td><strong>${money(d.amount)}</strong></td><td>${Number(d.rate).toFixed(2)}%</td><td>${d.months} months</td><td>${fmtDate(d.startDate)}</td><td>${fmtDate(d.maturityDate)}</td><td>${money(interestValue)}</td><td><span class="badge ${d.status==='returned'?'paid':'unpaid'}">${status}</span></td><td>${d.status==='active'?`<button class="mini-btn success-action" type="button" data-td-return="${esc(d.id)}">Transfer back</button>`:'—'}</td></tr>`;
+      return `<tr><td>${esc(bank)}</td><td><strong>${money(d.amount)}</strong></td><td>${Number(d.rate).toFixed(2)}%</td><td>${d.months} months</td><td>${fmtDate(d.startDate)}</td><td>${fmtDate(d.maturityDate)}</td><td>${money(interestValue)}</td><td><span class="badge ${d.status==='returned'?'paid':'unpaid'}">${status}</span></td><td class="td-actions">${d.status==='active'?`<button class="mini-btn success-action" type="button" data-td-return="${esc(d.id)}">Transfer back</button>`:''}<button class="mini-btn danger-action" type="button" data-td-delete="${esc(d.id)}">Delete</button></td></tr>`;
     }).join('');
     document.getElementById('timeDepositsEmpty').classList.toggle('hidden', rows.length>0);
     document.querySelectorAll('[data-td-return]').forEach(btn=>btn.addEventListener('click',()=>returnTimeDeposit(btn.dataset.tdReturn)));
+    document.querySelectorAll('[data-td-delete]').forEach(btn=>btn.addEventListener('click',()=>deleteTimeDeposit(btn.dataset.tdDelete)));
   }
+  function deleteTimeDeposit(id) {
+    const deposit=state.timeDeposits.find(item=>item.id===id);
+    if(!deposit) return;
+    const warning=deposit.status==='active'
+      ? 'This active deposit will be removed and its reserved principal will become available again in the source bank balance.'
+      : 'This removes the time-deposit record only. Existing bank transaction history will not be changed.';
+    if(!confirm(`Delete this time deposit?\n\n${warning}\n\nThis cannot be undone.`)) return;
+    state.timeDeposits=state.timeDeposits.filter(item=>item.id!==id);
+    save();
+    toast('Time deposit record deleted.');
+  }
+
   function openTimeDepositModal() {
     if (!state.banks.length) { alert('Add a bank account in Bank & Cash first.'); switchSection('cash'); return; }
     const bankOptions = state.banks.map(b=>`<option value="${esc(b.id)}">${esc(b.name)} • ${money(bankBalance(b.id))} available</option>`).join('');
@@ -728,6 +743,54 @@
     });
   }
 
+  function openMultipleBillsModal() {
+    const bankOptions = state.banks.map(bank =>
+      `<option value="${esc(bankSourceValue(bank.id))}">${esc(bank.name)}</option>`
+    ).join('');
+    const expenseRow = (index) => `<div class="multi-expense-row" data-expense-row>
+      <div class="multi-expense-name"><label>Expense name</label><input data-expense-name required placeholder="e.g. Lunch, fare, groceries"></div>
+      <div class="multi-expense-amount"><label>Amount (PHP)</label><input data-expense-amount type="number" min="0.01" step="0.01" required placeholder="0.00"></div>
+      <button class="mini-btn danger-action" type="button" data-remove-expense aria-label="Remove expense">×</button>
+    </div>`;
+    openModal('Add Multiple Expenses','SAME-DAY EXPENSES',`<div class="form-grid">
+      ${field('multiBillDate','Date',`<input id="multiBillDate" type="date" required value="${localToday()}">`)}
+      ${field('multiBillCategory','Category',`<select id="multiBillCategory">${options(CATEGORIES,CATEGORIES[0])}</select>`)}
+      ${field('multiBillStatus','Status',`<select id="multiBillStatus"><option value="Unpaid">Unpaid</option><option value="Paid">Paid</option></select>`)}
+      ${field('multiBillSource','Payment Source (optional)',`<select id="multiBillSource"><option value="">Select source</option><option value="Cash">Cash in Hand</option>${bankOptions}</select>`)}
+      <div class="field full"><div class="card-title-row"><strong>Expense items</strong><button class="btn secondary small" type="button" id="addExpenseRowBtn">＋ Add another</button></div>
+        <div id="multiExpenseRows">${expenseRow(0)}${expenseRow(1)}</div>
+        <div class="field-help">Each item will be saved as its own bill / expense record using the same date and shared details.</div>
+      </div>
+      ${field('multiBillNotes','Notes (optional)',`<textarea id="multiBillNotes" rows="2" placeholder="Shared note for these expenses"></textarea>`,true)}
+    </div>`,()=>{
+      const date=document.getElementById('multiBillDate').value;
+      const status=document.getElementById('multiBillStatus').value;
+      const paymentSource=document.getElementById('multiBillSource').value;
+      const category=document.getElementById('multiBillCategory').value;
+      const notes=document.getElementById('multiBillNotes').value.trim();
+      const rows=[...document.querySelectorAll('#multiExpenseRows [data-expense-row]')];
+      const items=rows.map(row=>({name:row.querySelector('[data-expense-name]').value.trim(),amount:Number(row.querySelector('[data-expense-amount]').value)}));
+      if(!date || !items.length || items.some(x=>!x.name || !Number.isFinite(x.amount) || x.amount<=0)){
+        showFormError('Enter a date and a valid name and amount for every expense.');return false;
+      }
+      items.forEach(item=>state.bills.push({
+        id:uid('bill'),name:item.name,category,amount:item.amount,dueDate:date,status,paymentSource,notes,
+        paidDate:status==='Paid'?date:''
+      }));
+      save();toast(`${items.length} expenses added.`);
+    });
+    const modalBody=document.getElementById('modalBody');
+    modalBody.querySelector('#addExpenseRowBtn').addEventListener('click',()=>{
+      const row=document.createElement('div');
+      row.innerHTML=expenseRow(Date.now());
+      modalBody.querySelector('#multiExpenseRows').appendChild(row.firstElementChild);
+    });
+    modalBody.querySelector('#multiExpenseRows').addEventListener('click',event=>{
+      const remove=event.target.closest('[data-remove-expense]');
+      if(remove && modalBody.querySelectorAll('[data-expense-row]').length>1) remove.closest('[data-expense-row]').remove();
+    });
+  }
+
   function openBankModal(id='') {
     const b = id ? state.banks.find(x => x.id === id) : null;
     openModal(id ? 'Edit Bank' : 'Add Bank', 'BANK ACCOUNT', `<div class="form-grid">${field('mBankName','Bank Name',`<input id="mBankName" required placeholder="e.g. BDO" value="${esc(b?.name || '')}">`)}${field('mBankStart','Starting Balance',`<input id="mBankStart" type="number" min="0" step="0.01" required value="${b?.startingBalance ?? 0}">`)}${field('mBankNotes','Notes',`<textarea id="mBankNotes" rows="3" placeholder="Optional note">${esc(b?.notes || '')}</textarea>`,true)}</div>`, () => {
@@ -827,13 +890,14 @@
     return `<c r="${ref}"${style} t="inlineStr"><is><t xml:space="preserve">${xmlEscape(value)}</t></is></c>`;
   }
 
-  function worksheetXml(rows, widths, filterRef){
+  function worksheetXml(rows, widths, filterRef, printPortrait=false){
     let dimensionMaxCol=1;
     rows.forEach(r=>{ dimensionMaxCol=Math.max(dimensionMaxCol,r.length); });
     const dimensionMaxRow=Math.max(1,rows.length);
 
     let xml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>`+
       `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">`+
+      (printPortrait?'<sheetPr><pageSetUpPr fitToPage="1" autoPageBreaks="0"/></sheetPr>':'')+
       `<dimension ref="A1:${excelColName(dimensionMaxCol)}${dimensionMaxRow}"/>`+
       `<sheetViews><sheetView workbookViewId="0"/></sheetViews>`;
 
@@ -864,7 +928,12 @@
     });
     xml+='</sheetData>';
     if(filterRef) xml+=`<autoFilter ref="${filterRef}"/>`;
-    xml+='<pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/></worksheet>';
+    if(printPortrait) {
+      xml+='<printOptions horizontalCentered="1"/><pageMargins left="0.25" right="0.25" top="0.35" bottom="0.35" header="0.15" footer="0.15"/><pageSetup paperSize="1" orientation="portrait" fitToWidth="1" fitToHeight="0"/>';
+    } else {
+      xml+='<pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>';
+    }
+    xml+='</worksheet>';
     return xml;
   }
 
@@ -1137,7 +1206,7 @@
     ];
   }
 
-  function buildExcelBinary(){
+  function buildExcelBinary(printPortrait=false){
     const sheets=buildReportSheets();
 
     const workbookSheets=sheets.map((sheet,i)=>(
@@ -1182,7 +1251,7 @@ ${sheets.map((s,i)=>`  <Override PartName="/xl/worksheets/sheet${i+1}.xml" Conte
 
     sheets.forEach((sheet,i)=>files.push({
       name:`xl/worksheets/sheet${i+1}.xml`,
-      data:worksheetXml(sheet.rows,sheet.widths,sheet.filterRef)
+      data:worksheetXml(sheet.rows,sheet.widths,sheet.filterRef,printPortrait)
     }));
 
     return zipStore(files);
@@ -1204,6 +1273,24 @@ ${sheets.map((s,i)=>`  <Override PartName="/xl/worksheets/sheet${i+1}.xml" Conte
     }catch(error){
       console.error(error);
       alert('Excel export failed: ' + (error?.message || error));
+    }
+  }
+
+  function exportPrintExcel() {
+    try {
+      const bytes=buildExcelBinary(true);
+      const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      const month=document.getElementById('dashboardMonth')?.value || monthKey(localToday());
+      a.href=url;
+      a.download=`bill-tracker-print-letter-portrait-${month}-${localToday()}.xlsx`;
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      toast('Print-ready Letter portrait Excel workbook exported.');
+    } catch(error) {
+      console.error(error);
+      alert('Print Excel export failed: '+(error?.message||error));
     }
   }
 

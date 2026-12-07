@@ -1047,3 +1047,92 @@ body.dark-theme .toast {
   #bankCards.bank-grid{max-height:360px}
   .custom-select-menu{max-height:190px}
 }
+
+/* Multi-expense entry and print workbook controls */
+.bill-action-buttons{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.multi-expense-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,180px) 32px;gap:10px;align-items:end;padding:10px 0;border-bottom:1px solid var(--border)}
+.multi-expense-row label{display:block;font-size:12px;font-weight:650;margin-bottom:5px}
+.multi-expense-row input{width:100%;min-width:0}
+.td-actions{white-space:nowrap}
+.td-actions .mini-btn{margin:2px}
+@media(max-width:600px){
+ .bill-action-buttons{width:100%}
+ .bill-action-buttons .btn{flex:1;justify-content:center}
+ .multi-expense-row{grid-template-columns:minmax(0,1fr) minmax(95px,120px) 30px;gap:6px}
+}
+
+/* Keep long multi-expense lists manageable inside the modal */
+#multiExpenseRows{
+  max-height:260px;
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding:0 10px 0 2px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+#multiExpenseRows::-webkit-scrollbar{width:10px}
+#multiExpenseRows::-webkit-scrollbar-thumb{background:var(--muted,#9ca3af);border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+#multiExpenseRows::-webkit-scrollbar-track{background:transparent}
+#multiExpenseRows .multi-expense-row:first-child{padding-top:10px}
+@media(max-width:600px){
+  #multiExpenseRows{max-height:230px;padding-right:7px}
+}
+
+
+/* FIX: enforce centered utility controls on narrow/mobile screens */
+@media screen and (max-width: 700px) {
+  header .top-actions {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    width: 100% !important;
+    gap: 8px !important;
+    justify-items: stretch !important;
+  }
+  header .top-actions > #exportBtn,
+  header .top-actions > .file-btn,
+  header .top-actions > #exportCsvBtn,
+  header .top-actions > #printExcelBtn {
+    grid-column: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    justify-self: stretch !important;
+    margin-inline: 0 !important;
+    box-sizing: border-box !important;
+    text-align: center !important;
+    justify-content: center !important;
+  }
+  header .top-actions > #clearDataBtn {
+    grid-column: 1 / -1 !important;
+    width: calc(50% - 4px) !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    justify-self: center !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    box-sizing: border-box !important;
+    text-align: center !important;
+    justify-content: center !important;
+  }
+  .bill-action-buttons {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    gap: 8px !important;
+  }
+  .bill-action-buttons > .btn {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 54px !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    white-space: normal !important;
+    line-height: 1.2 !important;
+  }
+}

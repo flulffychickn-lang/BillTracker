@@ -22,6 +22,7 @@
         <button class="btn secondary" id="exportBtn" type="button">↥ Backup</button>
         <label class="btn secondary file-btn" for="importInput">↧ Import</label>
         <button class="btn info" id="exportCsvBtn" type="button">▤ Excel Report</button>
+        <button class="btn secondary" id="printExcelBtn" type="button">▧ Print Excel</button>
         <button class="btn danger" id="clearDataBtn" type="button">♻ Clear Data</button>
         <input type="file" id="importInput" accept="application/json,.json" hidden>
       </div>
@@ -117,9 +118,9 @@
       <section class="section" id="bills">
         <div class="section-heading">
           <div><span class="eyebrow">BILLS & SPENDING</span><h2>Manage Bills & Expenses</h2></div>
-          <button class="btn primary prominent" id="addBillBtn" type="button">＋ Add Bill / Expense</button>
+          <div class="bill-action-buttons"><button class="btn secondary" id="addMultipleBillsBtn" type="button">＋ Add Multiple Expenses</button><button class="btn primary prominent" id="addBillBtn" type="button">＋ Add Bill / Expense</button></div>
         </div>
-        <div class="tip-banner"><strong>One simple form for bills and everyday spending.</strong> Payment Source is optional. Choose Cash in Hand or one of your bank accounts; add bank accounts in Bank & Cash first. The payment-source list scrolls when you have several accounts.</div>
+        <div class="tip-banner"><strong>Add one bill at a time or enter several expenses for the same day.</strong> Payment Source is optional. Choose Cash in Hand or one of your bank accounts; add bank accounts in Bank & Cash first. The payment-source list scrolls when you have several accounts.</div>
         <div class="toolbar card compact">
           <input type="search" id="billSearch" placeholder="Search bills or spending…" aria-label="Search bills">
           <select id="billStatusFilter" aria-label="Filter by status"><option value="all">All statuses</option><option value="unpaid">Unpaid</option><option value="paid">Paid</option></select>
