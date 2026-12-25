@@ -749,12 +749,12 @@
     ).join('');
     const expenseRow = (index) => `<div class="multi-expense-row" data-expense-row>
       <div class="multi-expense-name"><label>Expense name</label><input data-expense-name required placeholder="e.g. Lunch, fare, groceries"></div>
+      <div class="multi-expense-category"><label>Category</label><select data-expense-category>${options(CATEGORIES,CATEGORIES[0])}</select></div>
       <div class="multi-expense-amount"><label>Amount (PHP)</label><input data-expense-amount type="number" min="0.01" step="0.01" required placeholder="0.00"></div>
       <button class="mini-btn danger-action" type="button" data-remove-expense aria-label="Remove expense">×</button>
     </div>`;
     openModal('Add Multiple Expenses','SAME-DAY EXPENSES',`<div class="form-grid">
       ${field('multiBillDate','Date',`<input id="multiBillDate" type="date" required value="${localToday()}">`)}
-      ${field('multiBillCategory','Category',`<select id="multiBillCategory">${options(CATEGORIES,CATEGORIES[0])}</select>`)}
       ${field('multiBillStatus','Status',`<select id="multiBillStatus"><option value="Unpaid">Unpaid</option><option value="Paid">Paid</option></select>`)}
       ${field('multiBillSource','Payment Source (optional)',`<select id="multiBillSource"><option value="">Select source</option><option value="Cash">Cash in Hand</option>${bankOptions}</select>`)}
       <div class="field full"><div class="card-title-row"><strong>Expense items</strong><button class="btn secondary small" type="button" id="addExpenseRowBtn">＋ Add another</button></div>
@@ -766,15 +766,18 @@
       const date=document.getElementById('multiBillDate').value;
       const status=document.getElementById('multiBillStatus').value;
       const paymentSource=document.getElementById('multiBillSource').value;
-      const category=document.getElementById('multiBillCategory').value;
       const notes=document.getElementById('multiBillNotes').value.trim();
       const rows=[...document.querySelectorAll('#multiExpenseRows [data-expense-row]')];
-      const items=rows.map(row=>({name:row.querySelector('[data-expense-name]').value.trim(),amount:Number(row.querySelector('[data-expense-amount]').value)}));
+      const items=rows.map(row=>({
+        name:row.querySelector('[data-expense-name]').value.trim(),
+        category:row.querySelector('[data-expense-category]').value,
+        amount:Number(row.querySelector('[data-expense-amount]').value)
+      }));
       if(!date || !items.length || items.some(x=>!x.name || !Number.isFinite(x.amount) || x.amount<=0)){
         showFormError('Enter a date and a valid name and amount for every expense.');return false;
       }
       items.forEach(item=>state.bills.push({
-        id:uid('bill'),name:item.name,category,amount:item.amount,dueDate:date,status,paymentSource,notes,
+        id:uid('bill'),name:item.name,category:item.category,amount:item.amount,dueDate:date,status,paymentSource,notes,
         paidDate:status==='Paid'?date:''
       }));
       save();toast(`${items.length} expenses added.`);

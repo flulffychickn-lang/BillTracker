@@ -1136,3 +1136,25 @@ body.dark-theme .toast {
     line-height: 1.2 !important;
   }
 }
+
+
+/* Per-item categories in the multi-expense form */
+.multi-expense-row{
+  grid-template-columns:minmax(0,1fr) minmax(125px,160px) minmax(120px,150px) 32px;
+}
+.multi-expense-row select{width:100%;min-width:0}
+@media(max-width:600px){
+  .multi-expense-row{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) 30px;
+    gap:6px;
+  }
+  .multi-expense-name{grid-column:1 / -1}
+  .multi-expense-category{grid-column:1}
+  .multi-expense-amount{grid-column:2}
+  .multi-expense-row [data-remove-expense]{
+    grid-column:3;
+    grid-row:2;
+    align-self:end;
+    margin-bottom:2px;
+  }
+}
