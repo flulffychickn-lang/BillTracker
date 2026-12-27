@@ -247,6 +247,7 @@
     document.getElementById('addTransactionBtn').addEventListener('click', () => openBankTransactionModal());
     document.getElementById('addTransferBtn').addEventListener('click', () => openTransferModal());
     document.getElementById('addWithdrawalBtn').addEventListener('click', () => openWithdrawalModal());
+    document.getElementById('addOutsideMoneyBtn').addEventListener('click', () => openOutsideMoneyModal());
     document.getElementById('addTimeDepositBtn').addEventListener('click', () => openTimeDepositModal());
     document.getElementById('billSearch').addEventListener('input', renderBills);
     document.getElementById('billStatusFilter').addEventListener('change', renderBills);
@@ -582,6 +583,16 @@
     document.getElementById('withdrawalsEmpty').classList.toggle('hidden', wRows.length > 0);
     document.querySelectorAll('[data-withdrawal-delete]').forEach(btn => btn.addEventListener('click', () => confirmDeleteWithdrawal(btn.dataset.withdrawalDelete)));
 
+    const outsideRows = [...state.cashAdjustments]
+      .filter(a => a.source === 'outside')
+      .sort((a,b) => String(b.date).localeCompare(String(a.date)));
+    document.getElementById('outsideMoneyTableBody').innerHTML = outsideRows.map(a =>
+      `<tr><td>${fmtDate(a.date)}</td><td><strong>${money(a.amount)}</strong></td><td>${esc(a.notes || '')}</td><td><button class="mini-btn danger" type="button" data-outside-delete="${esc(a.id)}">Delete</button></td></tr>`
+    ).join('');
+    document.getElementById('outsideMoneyEmpty').classList.toggle('hidden', outsideRows.length > 0);
+    document.querySelectorAll('[data-outside-delete]').forEach(btn => btn.addEventListener('click', () => deleteOutsideMoney(btn.dataset.outsideDelete)));
+
+
     const tRows = [...state.bankTransactions].sort((a,b) => String(b.date).localeCompare(String(a.date)));
     document.getElementById('bankTransactionsTableBody').innerHTML = tRows.map(t => {
       const typeLabel = t.type==='transfer' ? 'Transfer' : (t.type==='deposit' ? 'Deposit' : 'Withdrawal');
@@ -833,6 +844,32 @@
       state.bankTransactions.push({id:uid('tx'),type:'transfer',fromBankId,toBankId,amount,date,notes:document.getElementById('mTrNotes').value.trim()});
       save(); toast('Transfer saved — both bank balances updated.');
     });
+  }
+
+  function openOutsideMoneyModal() {
+    openModal('Add Outside Money','CASH IN HAND',`<div class="form-grid">
+      ${field('mOutsideAmount','Amount (PHP)',`<input id="mOutsideAmount" type="number" min="0.01" step="0.01" required placeholder="0.00">`)}
+      ${field('mOutsideDate','Date',`<input id="mOutsideDate" type="date" required value="${localToday()}">`)}
+      ${field('mOutsideNotes','Notes (optional)',`<textarea id="mOutsideNotes" rows="3" placeholder="e.g. Personal cash, family contribution, money received outside the bank"></textarea>`,true)}
+      <div class="field full"><div class="field-help">This amount will be added directly to Cash in Hand. It will not be added to or change any bank account balance.</div></div>
+    </div>`, () => {
+      const amount=Number(document.getElementById('mOutsideAmount').value);
+      const date=document.getElementById('mOutsideDate').value;
+      if(!Number.isFinite(amount) || amount<=0 || !date){showFormError('Enter a valid amount and date.');return false;}
+      state.cashAdjustments.push({
+        id:uid('outside'), type:'outside', source:'outside', amount, date,
+        notes:document.getElementById('mOutsideNotes').value.trim()
+      });
+      save();toast('Outside money added to Cash in Hand.');
+    });
+  }
+
+  function deleteOutsideMoney(id) {
+    const entry=state.cashAdjustments.find(a=>a.id===id && a.source==='outside');
+    if(!entry) return;
+    if(!confirm(`Delete this outside money entry of ${money(entry.amount)}? Cash in Hand will be reduced accordingly.`)) return;
+    state.cashAdjustments=state.cashAdjustments.filter(a=>a.id!==id);
+    save();toast('Outside money entry deleted.');
   }
 
   function openWithdrawalModal() {

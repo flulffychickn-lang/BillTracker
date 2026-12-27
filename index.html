@@ -145,6 +145,7 @@
             <button class="btn info" id="addTransactionBtn" type="button">＋ Bank Transaction</button>
             <button class="btn transfer" id="addTransferBtn" type="button">⇄ Fast Transfer</button>
             <button class="btn primary prominent" id="addWithdrawalBtn" type="button">＋ Cash Withdrawal</button>
+            <button class="btn secondary" id="addOutsideMoneyBtn" type="button">＋ Outside Money</button>
           </div>
         </div>
 
@@ -168,6 +169,17 @@
             </table>
           </div>
           <div id="withdrawalsEmpty" class="empty-state hidden">No cash withdrawals yet.</div>
+        </div>
+
+        <div class="card table-card">
+          <div class="card-title-row"><div><span class="eyebrow">CASH IN HAND</span><h3>Outside Money History</h3></div></div>
+          <div class="table-wrap records-scroll">
+            <table>
+              <thead><tr><th>Date</th><th>Amount Added</th><th>Notes</th><th>Actions</th></tr></thead>
+              <tbody id="outsideMoneyTableBody"></tbody>
+            </table>
+          </div>
+          <div id="outsideMoneyEmpty" class="empty-state hidden">No outside money entries yet.</div>
         </div>
 
         <div class="card table-card">
